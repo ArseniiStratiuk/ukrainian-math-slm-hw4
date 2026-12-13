@@ -8,7 +8,7 @@ Result: final submission s9 scores 0.99438 public / 0.99478 private, s7 scores 0
 
 ## Approach in four steps
 
-1. Prompt the allowed base model (Gemma-3-4b-it) with step-by-step text or with a Python program that we run.
+1. Prompt the allowed base model (Gemma-3-4b-it) with step-by-step text or with a Python program that I run.
 2. Fine-tune it with LoRA on its own correct solutions to the training problems (no outside data, no teacher model).
 3. Let each fine-tuned model answer 5 times and take the most common answer.
 4. Pool the answers of three fine-tuned versions (v3, v5, v6) and pick one per problem by vote (s7) or by a small gradient-boosting stacker (s9).
