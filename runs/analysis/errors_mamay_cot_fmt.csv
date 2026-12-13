@@ -1,0 +1,51 @@
+n,id,skill,gold,pred,category,note
+1,33574a,D-MUL10,3711,,format,"no ""Відповідь:"" line (value itself right)"
+2,529a3e,D-MUL10,1.624,"1,624",format,decimal comma instead of dot
+3,6d46c6,D-MUL10,69.54,69540,arithmetic,decimal point shifted the wrong way
+4,c0a864,D-MUL10,613.5,"613,5",format,decimal comma instead of dot
+5,d60c7b,D-MUL10,300.8,"300,8",format,decimal comma instead of dot
+6,d03ea6,D-SUB,4.03,"4,03",format,decimal comma instead of dot
+7,36079a,D-SUB,17.45,17.90,arithmetic,decimal subtraction without borrowing (subtracts fractional parts as integers)
+8,e3012e,D-SUB,2.71,3.25,arithmetic,decimal subtraction without borrowing (subtracts fractional parts as integers)
+9,2f85b8,D-SUB,16.53,16.71,arithmetic,decimal subtraction without borrowing (subtracts fractional parts as integers)
+10,183b60,D-SUB,20.67,21.48,arithmetic,decimal subtraction without borrowing (subtracts fractional parts as integers)
+11,8a020c,D-SUB,4.82,5.54,arithmetic,decimal subtraction without borrowing (subtracts fractional parts as integers)
+12,b6fd8e,D-SUB,11.89,12.70,arithmetic,decimal subtraction without borrowing (subtracts fractional parts as integers)
+13,01efc2,D-SUB,10.54,"10,04",arithmetic,decimal subtraction without borrowing (subtracts fractional parts as integers)
+14,609d6f,D-SUB,10.73,11.45,arithmetic,decimal subtraction without borrowing (subtracts fractional parts as integers)
+15,e2f01c,F-MIXED,7/9,8 7/9,misreading Ukrainian,"asked only the fractional part, gave the whole mixed number"
+16,484e90,F-MIXED,2/3,10 2/3,misreading Ukrainian,"asked only the fractional part, gave the whole mixed number"
+17,e19259,F-MIXED,1/3,8 1/3,misreading Ukrainian,"asked only the fractional part, gave the whole mixed number"
+18,aeb41a,F-REDUCE,6,1,multi-step logic,"wrong rule for ""largest number to reduce by"" (answers 1 or the new denominator instead of the GCD)"
+19,82b172,F-REDUCE,12,11,multi-step logic,"wrong rule for ""largest number to reduce by"" (answers 1 or the new denominator instead of the GCD)"
+20,357c97,F-REDUCE,18,1/5,misreading Ukrainian,answered a different quantity than asked (reduced fraction / denominator)
+21,b0ec53,F-REDUCE,1,12,misreading Ukrainian,answered a different quantity than asked (reduced fraction / denominator)
+22,de4850,F-REDUCE,12,11,multi-step logic,"wrong rule for ""largest number to reduce by"" (answers 1 or the new denominator instead of the GCD)"
+23,0c54f1,F-REDUCE,9,1,multi-step logic,"wrong rule for ""largest number to reduce by"" (answers 1 or the new denominator instead of the GCD)"
+24,93137b,MOTION,53,52.952,arithmetic,wrong multi-digit multiplication/division/subtraction
+25,61b259,N-DIV-MULTI,5804,5793,arithmetic,wrong multi-digit multiplication/division/subtraction
+26,9116dd,N-DIVREM,10,12,arithmetic,wrong remainder (46:12 remainder 12)
+27,ff5c37,N-DIVTEST,3,4,arithmetic,counted 3 listed numbers as 4
+28,9e266b,N-DIVTEST,1,2,multi-step logic,wrong divisibility rule (ends in 5 => divisible by 10)
+29,577d37,N-DIVTEST,1,2,multi-step logic,wrong divisibility rule (ends in 5 => divisible by 10)
+30,4f8ef6,N-GCD,9,3,multi-step logic,wrong GCD/LCM procedure
+31,5b9a38,N-GCD,10,1,multi-step logic,wrong GCD/LCM procedure
+32,959807,N-LCM,30,10,multi-step logic,wrong GCD/LCM procedure
+33,f35031,N-MUL-MULTI,4004,3924,arithmetic,wrong multi-digit multiplication/division/subtraction
+34,4c8da3,N-MUL-MULTI,4838,4798,arithmetic,wrong multi-digit multiplication/division/subtraction
+35,15e5bc,N-MUL-MULTI,19314,19004,arithmetic,wrong multi-digit multiplication/division/subtraction
+36,f85e9b,N-MUL-MULTI,29952,29712,arithmetic,wrong multi-digit multiplication/division/subtraction
+37,f714c4,N-MUL-MULTI,4816,4736,arithmetic,wrong multi-digit multiplication/division/subtraction
+38,42edff,N-MUL-MULTI,2765,2715,arithmetic,wrong multi-digit multiplication/division/subtraction
+39,ec2cfc,N-ROUND,836500,600,multi-step logic,wrong rounding procedure (truncates or drops place value)
+40,6e8484,N-ROUND,6000,5000,multi-step logic,wrong rounding procedure (truncates or drops place value)
+41,878fc1,N-ROUND,4000,400,multi-step logic,wrong rounding procedure (truncates or drops place value)
+42,7b67cf,N-SUB-MULTI,519,520,arithmetic,wrong multi-digit multiplication/division/subtraction
+43,c61d70,P-PCT,520,27.37,misreading Ukrainian,"read ""discount is 5% and that is 26 грн"" as the price after discount being 26"
+44,020f76,P-PCT,60,3.16,misreading Ukrainian,"read ""discount is 5% and that is 26 грн"" as the price after discount being 26"
+45,26413f,U-LEN,31,3.1,multi-step logic,"wrong unit conversion factor (cm->dm /100, ц->т /100)"
+46,75572b,U-MASS,49,4.9,multi-step logic,"wrong unit conversion factor (cm->dm /100, ц->т /100)"
+47,9a904b,U-MASS,6,0.6,multi-step logic,"wrong unit conversion factor (cm->dm /100, ц->т /100)"
+48,c1611e,U-MASS,210,0.21,multi-step logic,"wrong unit conversion factor (cm->dm /100, ц->т /100)"
+49,581dc2,U-TIME,673,733,arithmetic,minutes to seconds sum off by 60
+50,136bcb,U-TIME,699,739,arithmetic,minutes to seconds sum off by 60

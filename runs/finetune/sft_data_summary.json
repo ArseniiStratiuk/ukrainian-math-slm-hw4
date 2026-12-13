@@ -1,0 +1,44 @@
+{
+ "v1_train_part": {
+  "examples": 1013,
+  "program_examples": 681,
+  "text_examples": 332,
+  "distinct_rows": 1013
+ },
+ "v3_train_part": {
+  "examples": 1042,
+  "program_examples": 702,
+  "text_examples": 340,
+  "distinct_rows": 1042
+ },
+ "v3_all_train": {
+  "examples": 1490,
+  "program_examples": 1001,
+  "text_examples": 489,
+  "distinct_rows": 1490
+ },
+ "v5_train_part": {
+  "examples": 1089,
+  "program_examples": 709,
+  "text_examples": 380,
+  "distinct_rows": 1066
+ },
+ "v5_all_train": {
+  "examples": 1556,
+  "program_examples": 1012,
+  "text_examples": 544,
+  "distinct_rows": 1524
+ },
+ "v6_train_part": {
+  "examples": 1115,
+  "program_examples": 785,
+  "text_examples": 330,
+  "distinct_rows": 1065
+ },
+ "v6_all_train": {
+  "examples": 1595,
+  "program_examples": 1119,
+  "text_examples": 476,
+  "distinct_rows": 1522
+ }
+}

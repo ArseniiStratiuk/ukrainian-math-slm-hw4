@@ -1,0 +1,14 @@
+==((====))==  Unsloth 2026.12.6: Fast Gemma3 patching. Transformers: 5.18.0.
+O^O/ \_/ \    Torch: 2.11.0+cu130. CUDA: 7.5. CUDA Toolkit: 13.0. Triton: 3.6.0
+   \\   /|    Num examples = 1,556 | Num Epochs = 2 | Total steps = 196
+ "-____-"     Trainable parameters = 29,802,496 of 4,329,881,968 (0.69% trained)
+{'loss': '0.9652', 'grad_norm': '1.438', 'learning_rate': '8e-05', 'epoch': '0.05141'}
+{'loss': '0.4486', 'grad_norm': '0.3607', 'learning_rate': '0.00018', 'epoch': '0.1028'}
+{'loss': '0.284', 'grad_norm': '0.5095', 'learning_rate': '0.0001998', 'epoch': '0.1542'}
+{'loss': '0.2126', 'grad_norm': '0.4284', 'learning_rate': '0.0001988', 'epoch': '0.2057'}
+{'loss': '0.1807', 'grad_norm': '0.568', 'learning_rate': '0.0001972', 'epoch': '0.2571'}
+{'loss': '0.1477', 'grad_norm': '0.4227', 'learning_rate': '0.0001949', 'epoch': '0.3085'}
+{'loss': '0.1358', 'grad_norm': '0.4414', 'learning_rate': '0.0001919', 'epoch': '0.3599'}
+{'loss': '0.1577', 'grad_norm': '0.654', 'learning_rate': '0.0001882', 'epoch': '0.4113'}
+{'loss': '0.1563', 'grad_norm': '0.5097', 'learning_rate': '0.000184', 'epoch': '0.4627'}
+{'loss': '0.1189', 'grad_norm': '0.3773', 'learning_rate': '0.0001791', 'epoch': '0.5141'}

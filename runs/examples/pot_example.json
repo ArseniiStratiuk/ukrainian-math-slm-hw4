@@ -1,0 +1,6 @@
+{
+ "id": "d4ace2",
+ "statement": "Периметр квадрата дорівнює 84 мм. Знайди довжину сторони.",
+ "gold": "21",
+ "model_output": "```python\nimport fractions\n\n# Периметр квадрата дорівнює 84 мм.\n# Периметр квадрата = 4 * сторона\n# Сторона = Периметр / 4\n\nperimeter = 84\n\nside = perimeter / 4\n\n# Перетворення на ціле число, якщо це можливо\nside_fraction = fractions.Fraction(side).limit_denominator()\nanswer = int(side_fraction)\n```"
+}

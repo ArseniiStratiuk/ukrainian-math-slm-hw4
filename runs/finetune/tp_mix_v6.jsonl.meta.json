@@ -1,0 +1,13 @@
+{
+"base": "runs/sft_v5/sft/tp_mix_v5.jsonl",
+"n_base": 1089,
+"n_base_nround": 54,
+"n_out": 1115,
+"nround_rows": 42,
+"nround_rows_with_target": 41,
+"nround_examples": 80,
+"cot_fallback_examples": 0,
+"nround_missing": [
+"059f96"
+]
+}

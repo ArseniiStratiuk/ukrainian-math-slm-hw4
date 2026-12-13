@@ -1,0 +1,14 @@
+{
+"base": "runs/sft_v5/sft/all_mix_v5.jsonl",
+"n_base": 1556,
+"n_base_nround": 74,
+"n_out": 1595,
+"nround_rows": 60,
+"nround_rows_with_target": 58,
+"nround_examples": 113,
+"cot_fallback_examples": 0,
+"nround_missing": [
+"8f68dc",
+"059f96"
+]
+}

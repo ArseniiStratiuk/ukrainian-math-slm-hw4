@@ -1,0 +1,41 @@
+import os, subprocess, base64, io, tarfile, glob, time, shutil
+
+W = "/kaggle/working/hw4"
+os.makedirs(W, exist_ok=True)
+tarfile.open(fileobj=io.BytesIO(base64.b64decode(BUNDLE)), mode="r:gz").extractall(W)
+for f in glob.glob(W + "/src/*.py"):
+    s = open(f).read().replace("/content/hw4", W).replace("/workspace/hw4", W)
+    open(f, "w").write(s)
+os.makedirs(W + "/logs", exist_ok=True)
+os.makedirs(W + "/out", exist_ok=True)
+
+
+def sh(c):
+    print("$", c, flush=True)
+    r = subprocess.run(c, shell=True, cwd=W)
+    print("rc", r.returncode, flush=True)
+    return r.returncode
+
+
+sh("pip install -q unsloth 2>&1 | tail -2; nvidia-smi -L")
+A1 = os.path.dirname(glob.glob("/kaggle/input/**/sft_v5all_adapter/adapter_config.json", recursive=True)[0])
+print("adapter", A1, flush=True)
+G = "python src/gen_unsloth_sc.py {A} out mix --split {S} --n 4 --temp 0.7 --bs 8 --max_tokens 512 --name sft_v5all"
+cmds = [("g_tr1", G.format(A=A1, S="testrest1")), ("g_tr2", G.format(A=A1, S="testrest2"))]
+t0 = time.time()
+P = [
+    subprocess.Popen(
+        f"export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True CUDA_VISIBLE_DEVICES={g}; timeout 12600 {c} > logs/{n}.log 2>&1",
+        shell=True,
+        cwd=W,
+    )
+    for g, (n, c) in enumerate(cmds)
+]
+rc = [p.wait() for p in P]
+print("stage rc", rc, flush=True)
+for n, _ in cmds:
+    sh(f"tail -c 1500 logs/{n}.log")
+shutil.copytree(W + "/out", "/kaggle/working/out", dirs_exist_ok=True)
+shutil.copytree(W + "/logs", "/kaggle/working/logs", dirs_exist_ok=True)
+shutil.rmtree(W)
+print("KERNEL DONE", round(time.time() - t0), flush=True)

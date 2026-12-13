@@ -1,0 +1,51 @@
+n,id,skill,gold,pred,category,note
+1,3911c9,D-ADD,16.4,"16,4",format,decimal comma instead of dot
+2,053d82,D-ADD,10.2,"10,2",format,decimal comma instead of dot
+3,0c5603,D-ADD,19.2,"19,2",format,decimal comma instead of dot
+4,d7aa22,D-ADD,7,7.0,format,trailing zero (7.0)
+5,7b3654,D-MUL10,823.4,"823,4",format,decimal comma instead of dot
+6,76542d,D-MUL10,207/10,20.7,format,D-MUL10: 20.7 instead of required 207/10
+7,6d46c6,D-MUL10,69.54,"69,54",format,decimal comma instead of dot
+8,ee9c18,D-MUL10,0.4476,"0,4476",format,decimal comma instead of dot
+9,e3012e,D-SUB,2.71,"2,4",arithmetic,decimal subtraction with broken place-value steps
+10,2f85b8,D-SUB,16.53,16.73,arithmetic,decimal subtraction with broken place-value steps
+11,08d68e,D-SUB,2.09,"3,09",arithmetic,decimal subtraction with broken place-value steps
+12,177dd1,D-SUB,9.23,9.2,arithmetic,decimal subtraction with broken place-value steps
+13,349368,F-MIXED,1/7,9.142857,misreading Ukrainian,"asked only the fractional part, gave the whole mixed number"
+14,484e90,F-MIXED,2/3,10 2/3,misreading Ukrainian,"asked only the fractional part, gave the whole mixed number"
+15,e29d75,F-MIXED,4/5,0.8,format,0.8 instead of fraction 4/5
+16,b0ec53,F-REDUCE,1,1/12,misreading Ukrainian,"asked for numerator/denominator/the number, gave the whole reduced fraction"
+17,8eb851,F-REDUCE,3,1/3,misreading Ukrainian,"asked for numerator/denominator/the number, gave the whole reduced fraction"
+18,b19051,F-REDUCE,11,9/11,misreading Ukrainian,"asked for numerator/denominator/the number, gave the whole reduced fraction"
+19,7e7bd5,F-REDUCE,6,7/10,misreading Ukrainian,"asked for numerator/denominator/the number, gave the whole reduced fraction"
+20,0c54f1,F-REDUCE,9,7/11,misreading Ukrainian,"asked for numerator/denominator/the number, gave the whole reduced fraction"
+21,aeb41a,F-REDUCE,6,3,multi-step logic,wrong GCD / incomplete reduction
+22,82b172,F-REDUCE,12,6/11,misreading Ukrainian,"asked for numerator/denominator/the number, gave the whole reduced fraction"
+23,357c97,F-REDUCE,18,1,multi-step logic,wrong GCD / incomplete reduction
+24,c87037,F-REDUCE,3,9,multi-step logic,wrong GCD / incomplete reduction
+25,93137b,MOTION,53,52.76,arithmetic,1113/21 computed as 52.76
+26,8c5376,N-ADD-MULTI,846,729,arithmetic,3-digit addition with broken place-value decomposition
+27,498893,N-ADD-MULTI,763,628,arithmetic,3-digit addition with broken place-value decomposition
+28,837a79,N-ADD-MULTI,1203,1199,arithmetic,3-digit addition with broken place-value decomposition
+29,661602,N-ADD-MULTI,1042,1472,arithmetic,3-digit addition with broken place-value decomposition
+30,1a4668,N-ADD-MULTI,1192,1152,arithmetic,3-digit addition with broken place-value decomposition
+31,f5ee8c,N-ADD-MULTI,1515,1424,arithmetic,3-digit addition with broken place-value decomposition
+32,fb759e,N-ADD-MULTI,1470,2160,arithmetic,3-digit addition with broken place-value decomposition
+33,8df05f,N-ADD-MULTI,992,1002,arithmetic,3-digit addition with broken place-value decomposition
+34,8a5608,N-LCM,80,160,multi-step logic,wrong LCM (multiplied the numbers)
+35,379558,N-MUL-MULTI,624,1248,arithmetic,"2-digit multiplication, extra steps corrupt result"
+36,b212db,N-MUL-MULTI,1134,1008,arithmetic,"2-digit multiplication, extra steps corrupt result"
+37,ec2cfc,N-ROUND,836500,836000,multi-step logic,wrong rounding rule / looks at wrong digit
+38,d22acc,N-ROUND,4100,4600,multi-step logic,wrong rounding rule / looks at wrong digit
+39,1d1c91,N-ROUND,22590,,truncation,"loops ""Округлимо до десятків"" until 1024 tokens"
+40,9a19e0,N-ROUND,90300,90000,multi-step logic,wrong rounding rule / looks at wrong digit
+41,9717e7,N-ROUND,244170,244180,multi-step logic,wrong rounding rule / looks at wrong digit
+42,6e8484,N-ROUND,6000,5700,multi-step logic,wrong rounding rule / looks at wrong digit
+43,c051ac,N-SUB-MULTI,396,42,arithmetic,3-digit subtraction without borrowing / broken decomposition
+44,7b67cf,N-SUB-MULTI,519,509,arithmetic,3-digit subtraction without borrowing / broken decomposition
+45,5fc816,N-SUB-MULTI,406,446,arithmetic,3-digit subtraction without borrowing / broken decomposition
+46,ff4457,N-SUB-MULTI,568,578,arithmetic,3-digit subtraction without borrowing / broken decomposition
+47,ee8b9e,N-SUB-MULTI,718,731,arithmetic,3-digit subtraction without borrowing / broken decomposition
+48,21f343,N-SUB-MULTI,169,199,arithmetic,3-digit subtraction without borrowing / broken decomposition
+49,3733ef,N-SUB-MULTI,76,96,arithmetic,3-digit subtraction without borrowing / broken decomposition
+50,864889,U-MASS,41,401,multi-step logic,wrong unit factor (1 т = 100 ц)

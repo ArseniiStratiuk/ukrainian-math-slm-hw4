@@ -1,0 +1,11 @@
+submission,what it is,val (458 rows),public,private
+s1,base Gemma writes Python; we run it,0.882,0.84363,0.83634
+s2,base Gemma; per-skill choice of Python or step-by-step text (choice made on val),0.950,0.92041,0.92819
+s3,fine-tuned v3 (greedy),0.9629,0.96629,0.95627
+s4,v3 + vote on 6 weak skills,0.9716,0.96816,0.96269
+s5,fine-tuned v5 + vote on 6 weak skills,0.9760,0.98220,0.98716
+s6,v5 + vote on all skills,0.9825,0.98314,0.98716
+s7,pooled vote of v3 + v5 + v6,0.9847,0.99344,0.99277
+s8,s7 + base Gemma as extra voters,0.9869,0.99250,0.99358
+s9,gradient-boosting stacker over the s7 pool (final),0.9825 (out-of-fold),0.99438,0.99478
+s10,fine-tuned v6 alone (greedy),0.9716,0.98595,0.99117
