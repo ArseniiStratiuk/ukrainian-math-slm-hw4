@@ -19,39 +19,39 @@ from pot_exec import code_of, run
 PLACE = {"десятків": 10, "сотень": 100, "тисяч": 1000}
 
 
-def tests(p):
-    r = random.Random(p)
-    xs = [
-        2 * p + p // 2,
-        3 * p + p // 2,
-        4 * p + p // 2,
-        9 * p + p // 2,
-        26 * p + p // 2,
-        99 * p + p // 2 - 1,
-        47 * p + p // 2 + 1,
-        10 * p - 1,
-        100 * p - 1,
+def tests(place):
+    rng = random.Random(place)
+    numbers = [
+        2 * place + place // 2,
+        3 * place + place // 2,
+        4 * place + place // 2,
+        9 * place + place // 2,
+        26 * place + place // 2,
+        99 * place + place // 2 - 1,
+        47 * place + place // 2 + 1,
+        10 * place - 1,
+        100 * place - 1,
     ]
-    xs += [r.randrange(p * 2, p * 1000) for _ in range(6)]
-    return xs
+    numbers += [rng.randrange(place * 2, place * 1000) for _ in range(6)]
+    return numbers
 
 
 def parse(statement):
-    m = re.search("число\\s+(\\d[\\d ]*)\\s*до\\s+(десятків|сотень|тисяч)", statement)
-    return (int(m.group(1).replace(" ", "")), PLACE[m.group(2)]) if m else (None, None)
+    match = re.search(r"число\s+(\d[\d ]*)\s*до\s+(десятків|сотень|тисяч)", statement)
+    return (int(match.group(1).replace(" ", "")), PLACE[match.group(2)]) if match else (None, None)
 
 
 def is_general(statement, text):
-    n, p = parse(statement)
-    c = code_of(text)
-    if n is None or c is None:
+    number, place = parse(statement)
+    code = code_of(text)
+    if number is None or code is None:
         return False
-    pat = re.compile("(?<![\\d.])" + str(n) + "(?![\\d.])")
-    if not pat.search(c):
+    pattern = re.compile(r"(?<![\d.])" + str(number) + r"(?![\d.])")
+    if not pattern.search(code):
         return False
-    for x in tests(p):
-        exp = (x + p // 2) // p * p
-        r = run(pat.sub(str(x), c))
-        if r.get("ans") != str(exp):
+    for test_number in tests(place):
+        expected = (test_number + place // 2) // place * place
+        result = run(pattern.sub(str(test_number), code))
+        if result.get("ans") != str(expected):
             return False
     return True

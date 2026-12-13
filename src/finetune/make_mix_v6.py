@@ -5,15 +5,15 @@ New N-ROUND target = a self-generated program (base gemma: greedy, sampled, hint
 (a) gives the gold answer, (b) finished normally, (c) passes round_general.is_general (same code with the number replaced
 gives correct half-up rounding on 15 fixed numbers). Up to K=2 distinct shortest programs per row. Rows without such a
 program get no N-ROUND target. Val rows only with --allow_val (all-train model).
-usage: make_mix_v6.py BASE_MIX OUT --mixprompts P --pot F1 [F2 ...] [--allow_val]
-"""
+usage: make_mix_v6.py BASE_MIX OUT --mixprompts P --pot F1 [F2 ...] [--allow_val]"""
 
 import os
 import sys
 
 _here = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [_here, os.path.dirname(_here)]
-from config import ROOT  # noqa: E402  (config also puts every src/ subfolder on sys.path)
+import config  # noqa: E402,F401  (puts every src/ subfolder on sys.path)
+from config import ROOT  # noqa: E402
 
 import json
 import sys
@@ -39,8 +39,8 @@ ap.add_argument(
 a = ap.parse_args()
 from check_targets import bad_reason
 
-tr = pd.read_csv(ROOT + "/data/train.csv", dtype=str, keep_default_na=False).set_index("id")
-val = set(pd.read_csv(ROOT + "/data/val_ids.csv", dtype=str).id)
+tr = pd.read_csv((ROOT + "/data/train.csv"), dtype=str, keep_default_na=False).set_index("id")
+val = set(pd.read_csv((ROOT + "/data/val_ids.csv"), dtype=str).id)
 MP = {json.loads(l)["id"]: json.loads(l) for l in open(a.mixprompts)}
 base = [json.loads(l) for l in open(a.base)]
 keep = [o for o in base if o["skill"] != "N-ROUND"]
@@ -55,7 +55,7 @@ for fn in a.pot:
         if o.get("finish_reason") != "stop" or o.get("pot", {}).get("ans") != tr.loc[i].answer:
             continue
         t = o["text"]
-        if re.search("правильн|підказ", t.lower()):
+        if re.search(r"правильн|підказ", t.lower()):
             continue
         e = t.rfind("```")
         tgt = t[: e + 3].strip()
@@ -84,8 +84,8 @@ if len(nr) - len(miss) < a.min_rows:
         for o in base
         if o["skill"] == "N-ROUND"
         and o["id"] in set(miss)
-        and (o["method"] == "cot")
-        and (not bad_reason("N-ROUND", tr.loc[o["id"]].statement, o["messages"][-1]["content"]))
+        and o["method"] == "cot"
+        and not bad_reason("N-ROUND", tr.loc[o["id"]].statement, o["messages"][-1]["content"])
     ]
     add += fb
 json.dump(

@@ -1,13 +1,13 @@
 """Render kaggle/hw4-sft-v5: run.py = BUNDLE (tar.gz b64 of code, train.csv, split ids, prompts, v3 self-generated outputs) + src/kaggle_sft_v5_driver.py.
-Test rows appear only as unlabeled prompts (test*_mix).
-"""
+Test rows appear only as unlabeled prompts (test*_mix)."""
 
 import os
 import sys
 
 _here = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [_here, os.path.dirname(_here)]
-from config import ROOT, src_file  # noqa: E402  (config also puts every src/ subfolder on sys.path)
+import config  # noqa: E402,F401  (puts every src/ subfolder on sys.path)
+from config import ROOT, src_file  # noqa: E402
 
 import tarfile
 import io

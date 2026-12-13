@@ -2,6 +2,7 @@
 using the v3 adapters from kernel hw4-sft-v3.
 """
 
+# Kaggle 2xT4 driver, self-consistency inference on weak skills (v4sc). Uses the adapters made by kernel hw4-sft-v3 (mounted via kernel_sources).
 import os
 import subprocess
 import base64

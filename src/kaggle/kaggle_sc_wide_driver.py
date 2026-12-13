@@ -2,6 +2,8 @@
 that v5 did not vote on, with the v5 train-part adapter. Measures voting on all skills.
 """
 
+# Kaggle 2xT4 driver (hw4-sc-v5wide): self-consistency samples (n4, T0.7, max 512, same as v4sc/v5) for the 353 val rows that
+# v5 did NOT vote on, with the v5 train-part adapter (kernel_sources hw4-sft-v5). Purpose: measure 'vote on all skills' on val.
 import os
 import subprocess
 import base64

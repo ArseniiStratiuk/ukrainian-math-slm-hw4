@@ -1,15 +1,15 @@
 """v6 prompts. (1) N-ROUND Python generation for SFT targets: hint-guided ('nrh') and hint+gold rationalized ('nrr') PoT prompts,
 same wording as tphint_pot / tprat_pot. nrh_tp/nrr_tp = train-part N-ROUND rows (train-part twin); nrh_v/nrr_v = val N-ROUND rows
 (ONLY for the all-train model). Never used at inference. (2) valrest_mix = val rows not in valw_mix (to measure voting on all skills).
-usage: make_v6_prompts.py
-"""
+usage: make_v6_prompts.py"""
 
 import os
 import sys
 
 _here = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [_here, os.path.dirname(_here)]
-from config import ROOT  # noqa: E402  (config also puts every src/ subfolder on sys.path)
+import config  # noqa: E402,F401  (puts every src/ subfolder on sys.path)
+from config import ROOT  # noqa: E402
 
 import json
 import pandas as pd
@@ -32,7 +32,7 @@ for split, ids in (("tp", [i for i in nr if i not in val]), ("v", [i for i in nr
                     + "Задача: "
                     + r.statement
                     + "\n\nПідказки:\n"
-                    + "\n".join((f"{k + 1}. {h}" for k, h in enumerate(hints)))
+                    + "\n".join(f"{k+1}. {h}" for k, h in enumerate(hints))
                     + (TAIL.format(g=r.answer) if kind == "nrr" else "")
                 )
                 f.write(

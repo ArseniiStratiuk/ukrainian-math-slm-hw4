@@ -11,7 +11,8 @@ import sys
 
 _here = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [_here, os.path.dirname(_here)]
-from config import ROOT  # noqa: E402  (config also puts every src/ subfolder on sys.path)
+import config  # noqa: E402,F401  (puts every src/ subfolder on sys.path)
+from config import ROOT  # noqa: E402
 
 import json
 import sys
@@ -21,100 +22,117 @@ import argparse
 from score import extract, canon
 import pandas as pd
 
-ap = argparse.ArgumentParser()
-ap.add_argument("out")
-ap.add_argument("--pot", nargs="*", default=[])
-ap.add_argument("--cot", nargs="*", default=[])
-ap.add_argument("--hintpot", nargs="*", default=[])
-ap.add_argument("--hintcot", nargs="*", default=[])
-ap.add_argument("--allow_val", action="store_true", help="final all-train model only")
-ap.add_argument(
+parser = argparse.ArgumentParser()
+parser.add_argument("out")
+parser.add_argument("--pot", nargs="*", default=[])
+parser.add_argument("--cot", nargs="*", default=[])
+parser.add_argument("--hintpot", nargs="*", default=[])
+parser.add_argument("--hintcot", nargs="*", default=[])
+parser.add_argument("--allow_val", action="store_true", help="final all-train model only")
+parser.add_argument(
     "--choice",
     default=None,
     help="meta.json whose per-skill choice to reuse (e.g. chosen from greedy runs only)",
 )
-ap.add_argument("--mixprompts", default=ROOT + "/prompts/trainpart_mix.jsonl")
-a = ap.parse_args()
-tr = pd.read_csv(ROOT + "/data/train.csv", dtype=str, keep_default_na=False).set_index("id")
-val = set(pd.read_csv(ROOT + "/data/val_ids.csv", dtype=str).id)
-MP = {json.loads(l)["id"]: json.loads(l) for l in open(a.mixprompts)}
-ok = {"pot": collections.defaultdict(list), "cot": collections.defaultdict(list)}
-okh = {"pot": collections.defaultdict(list), "cot": collections.defaultdict(list)}
+parser.add_argument("--mixprompts", default=(ROOT + "/prompts/trainpart_mix.jsonl"))
+args = parser.parse_args()
+train = pd.read_csv((ROOT + "/data/train.csv"), dtype=str, keep_default_na=False).set_index("id")
+val_ids = set(pd.read_csv((ROOT + "/data/val_ids.csv"), dtype=str).id)
+mix_prompts = {json.loads(line)["id"]: json.loads(line) for line in open(args.mixprompts)}
+correct = {"pot": collections.defaultdict(list), "cot": collections.defaultdict(list)}
+correct_hint = {"pot": collections.defaultdict(list), "cot": collections.defaultdict(list)}
 tried = {"pot": collections.Counter(), "cot": collections.Counter()}
-for meth, files, hint in (("pot", a.pot, 0), ("cot", a.cot, 0), ("pot", a.hintpot, 1), ("cot", a.hintcot, 1)):
-    for fn in files:
-        for l in open(fn):
-            o = json.loads(l)
-            i = o["id"]
-            assert a.allow_val or i not in val
-            gold = tr.loc[i].answer
-            t = o["text"]
+for gen_method, files, hint in (
+    ("pot", args.pot, 0),
+    ("cot", args.cot, 0),
+    ("pot", args.hintpot, 1),
+    ("cot", args.hintcot, 1),
+):
+    for gen_file in files:
+        for line in open(gen_file):
+            record = json.loads(line)
+            row_id = record["id"]
+            assert args.allow_val or row_id not in val_ids
+            gold = train.loc[row_id].answer
+            text = record["text"]
             if not hint:
-                tried[meth][i] += 1
-            elif "підказ" in t.lower():
+                tried[gen_method][row_id] += 1
+            elif "підказ" in text.lower():
+                continue  # hint-guided sample must not mention the hints
+            if record.get("finish_reason") != "stop":
                 continue
-            if o.get("finish_reason") != "stop":
-                continue
-            if meth == "pot":
-                ans = o.get("pot", {}).get("ans")
-                if ans is None or canon(ans) != gold:
+            if gen_method == "pot":
+                answer = record.get("pot", {}).get("ans")
+                if answer is None or canon(answer) != gold:
                     continue
-                e = t.rfind("```")
-                tgt = t[: e + 3].strip()
+                code_end = text.rfind("```")
+                target = text[: code_end + 3].strip()
             else:
-                p = extract(t)
-                if p is None or canon(p) != gold or "```" in t:
+                pred = extract(text)
+                if pred is None or canon(pred) != gold or "```" in text:
                     continue
-                m = list(re.finditer("відповідь\\s*:", t, flags=re.I))[-1]
-                tgt = t[: m.start()].rstrip() + "\nВідповідь: " + gold
-            (okh if hint else ok)[meth][i].append(tgt)
-skills = sorted(tr.loc[list(MP)].skill.unique())
+                last_match = list(re.finditer(r"відповідь\s*:", text, flags=re.I))[-1]
+                target = text[: last_match.start()].rstrip() + "\nВідповідь: " + gold
+            (correct_hint if hint else correct)[gen_method][row_id].append(target)
+skills = sorted(train.loc[list(mix_prompts)].skill.unique())
 choice = {}
-for s in skills:
-    ids = [i for i in MP if tr.loc[i].skill == s]
+for skill in skills:
+    ids = [row_id for row_id in mix_prompts if train.loc[row_id].skill == skill]
+    # Success rate of each method (Python program vs step-by-step text) on this skill in the training part.
     rate = {
-        m: sum((1 for i in ids if ok[m][i])) / max(1, sum((1 for i in ids if tried[m][i])))
-        for m in ("pot", "cot")
+        method: sum(1 for row_id in ids if correct[method][row_id])
+        / max(1, sum(1 for row_id in ids if tried[method][row_id]))
+        for method in ("pot", "cot")
     }
-    full_cot = sum((1 for i in ids if tried["cot"][i])) >= sum((1 for i in ids if tried["pot"][i]))
-    choice[s] = (
-        "pot" if rate["pot"] >= rate["cot"] or not full_cot else "cot",
+    full_cot = sum(1 for row_id in ids if tried["cot"][row_id]) >= sum(
+        1 for row_id in ids if tried["pot"][row_id]
+    )  # cot rate comparable only if cot was tried on all rows
+    choice[skill] = (
+        "pot" if (rate["pot"] >= rate["cot"] or not full_cot) else "cot",
         round(rate["pot"], 2),
         round(rate["cot"], 2),
     )
-if a.choice:
-    choice = {k: tuple(v) for k, v in json.load(open(a.choice))["choice"].items()}
-n = collections.Counter()
-miss = []
-with open(a.out, "w") as f:
-    for i in MP:
-        s = tr.loc[i].skill
-        m = choice[s][0]
-        o = "cot" if m == "pot" else "pot"
-        if okh[m][i]:
-            src = m
-            tgt = min(okh[m][i], key=len)
-            n[m, src, "hint"] += 1
+if args.choice:
+    choice = {key: tuple(value) for key, value in json.load(open(args.choice))["choice"].items()}
+counts = collections.Counter()
+missing = []
+with open(args.out, "w") as out_file:
+    for row_id in mix_prompts:
+        skill = train.loc[row_id].skill
+        method = choice[skill][0]
+        other_method = "cot" if method == "pot" else "pot"
+        if correct_hint[method][row_id]:
+            source = method
+            target = min(correct_hint[method][row_id], key=len)
+            counts[
+                (method, source, "hint")
+            ] += 1  # hint-guided correct sample preferred (better reasoning on weak skills)
         else:
-            src = m if ok[m][i] else o if ok[o][i] else None
-            if src is None:
-                miss.append(i)
+            source = (
+                method
+                if correct[method][row_id]
+                else (other_method if correct[other_method][row_id] else None)
+            )
+            if source is None:
+                missing.append(row_id)
                 continue
-            tgt = min(ok[src][i], key=len)
-            n[m, src] += 1
-        f.write(
+            target = min(correct[source][row_id], key=len)
+            counts[(method, source)] += 1
+        out_file.write(
             json.dumps(
                 {
-                    "id": i,
-                    "skill": s,
-                    "method": src,
-                    "messages": MP[i]["messages"] + [{"role": "assistant", "content": tgt}],
+                    "id": row_id,
+                    "skill": skill,
+                    "method": source,
+                    "messages": mix_prompts[row_id]["messages"] + [{"role": "assistant", "content": target}],
                 },
                 ensure_ascii=False,
             )
             + "\n"
         )
-json.dump({"choice": choice, "missing": miss}, open(a.out + ".meta.json", "w"), ensure_ascii=False, indent=0)
+json.dump(
+    {"choice": choice, "missing": missing}, open(args.out + ".meta.json", "w"), ensure_ascii=False, indent=0
+)
 print("per-skill method (pot rate, cot rate):", choice)
-print("rows by (skill method, used):", dict(n))
-print("missing", len(miss), dict(collections.Counter((tr.loc[i].skill for i in miss))))
+print("rows by (skill method, used):", dict(counts))
+print("missing", len(missing), dict(collections.Counter(train.loc[row_id].skill for row_id in missing)))

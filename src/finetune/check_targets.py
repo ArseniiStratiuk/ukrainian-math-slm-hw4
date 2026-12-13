@@ -11,19 +11,20 @@ import sys
 
 _here = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [_here, os.path.dirname(_here)]
-from config import ROOT  # noqa: E402  (config also puts every src/ subfolder on sys.path)
+import config  # noqa: E402,F401  (puts every src/ subfolder on sys.path)
+from config import ROOT  # noqa: E402
 
 import re
 import json
 import sys
 import collections
 
-NUM = "(\\d+)"
+NUM = r"(\d+)"
 FALSE_LT = re.compile(
-    "(?<![\\d.,])(\\d)\\)?\\s*(?:—|-|–)?\\s*(?:менша|менше|<)\\s*(?:за|від|ніж)?\\s*(?:п'яти|п’яти|5)(?!\\d)(?![.,]\\d)"
+    r"(?<![\d.,])(\d)\)?\s*(?:—|-|–)?\s*(?:менша|менше|<)\s*(?:за|від|ніж)?\s*(?:п'яти|п’яти|5)(?!\d)(?![.,]\d)"
 )
 FALSE_GE = re.compile(
-    "(?<![\\d.,])(\\d)\\)?\\s*(?:—|-|–)?\\s*(?:більша|більше|>=|≥|>)\\s*(?:або\\s+дорівнює\\s*)?(?:за|від|ніж)?\\s*(?:п'яти|п’яти|5)(?!\\d)(?![.,]\\d)"
+    r"(?<![\d.,])(\d)\)?\s*(?:—|-|–)?\s*(?:більша|більше|>=|≥|>)\s*(?:або\s+дорівнює\s*)?(?:за|від|ніж)?\s*(?:п'яти|п’яти|5)(?!\d)(?![.,]\d)"
 )
 PLACE = {"десятків": 10, "сотень": 100, "тисяч": 1000}
 UNITS = {
@@ -39,59 +40,68 @@ UNITS = {
 }
 MASS = {"т", "ц", "кг", "г"}
 FACT = re.compile(
-    "(?<![\\d.,])1\\s*(т|ц|кг|г|км|м|дм|см|мм)\\b\\.?\\s*=\\s*(\\d+(?:[.,]\\d+)?)\\s*(т|ц|кг|г|км|м|дм|см|мм)\\b"
+    r"(?<![\d.,])1\s*(т|ц|кг|г|км|м|дм|см|мм)\b\.?\s*=\s*(\d+(?:[.,]\d+)?)\s*(т|ц|кг|г|км|м|дм|см|мм)\b"
 )
 
 
 def bad_reason(skill, statement, text):
     if skill == "N-ROUND":
-        m = re.search("число\\s+(\\d[\\d ]*)\\s*до\\s+(десятків|сотень|тисяч)", statement)
-        if m:
-            n = int(m.group(1).replace(" ", ""))
-            p = PLACE[m.group(2)]
-            for d in FALSE_LT.findall(text):
-                if int(d) >= 5:
+        match = re.search(r"число\s+(\d[\d ]*)\s*до\s+(десятків|сотень|тисяч)", statement)
+        if match:
+            number = int(match.group(1).replace(" ", ""))
+            place = PLACE[match.group(2)]
+            for digit in FALSE_LT.findall(text):
+                if int(digit) >= 5:
                     return "false_lt"
-            for d in FALSE_GE.findall(text):
-                if int(d) < 5:
+            for digit in FALSE_GE.findall(text):
+                if int(digit) < 5:
                     return "false_ge"
-            ok = {n // p * p, (n // p + 1) * p, n}
-            for x in re.findall("(?<![\\d.,])\\d+(?![\\d.,])", text.replace("\u202f", "")):
-                x = int(x)
-                if x >= 10 and x % 10 == 0 and (abs(x - n) < p) and (x not in ok):
-                    return f"wrong_round_{x}"
-    for a, v, b in FACT.findall(text):
-        if (a in MASS) != (b in MASS):
+            allowed = {number // place * place, (number // place + 1) * place, number}
+            for candidate in re.findall(r"(?<![\d.,])\d+(?![\d.,])", text.replace("\u202f", "")):
+                candidate = int(candidate)
+                if (
+                    candidate >= 10
+                    and candidate % 10 == 0
+                    and abs(candidate - number) < place
+                    and candidate not in allowed
+                ):
+                    return f"wrong_round_{candidate}"
+    for unit_from, value_text, unit_to in FACT.findall(text):
+        if (unit_from in MASS) != (unit_to in MASS):
             continue
         try:
-            val = float(v.replace(" ", "").replace(",", "."))
+            value = float(value_text.replace(" ", "").replace(",", "."))
         except ValueError:
             continue
-        if abs(val - UNITS[a] / UNITS[b]) > 1e-09:
-            return f"false_fact_1{a}={v}{b}"
+        if abs(value - UNITS[unit_from] / UNITS[unit_to]) > 1e-9:
+            return f"false_fact_1{unit_from}={value_text}{unit_to}"
     return None
 
 
 if __name__ == "__main__":
     import pandas as pd
 
-    tr = pd.read_csv(ROOT + "/data/train.csv", dtype=str, keep_default_na=False).set_index("id")
-    c = collections.Counter()
-    tot = collections.Counter()
-    rows = collections.defaultdict(set)
-    allrows = collections.defaultdict(set)
-    for l in open(sys.argv[1]):
-        o = json.loads(l)
-        s = o["skill"]
-        t = o["messages"][-1]["content"]
-        tot[s] += 1
-        allrows[s].add(o["id"])
-        r = bad_reason(s, tr.loc[o["id"]].statement, t) if o["method"] == "cot" else None
-        if r:
-            c[s] += 1
-            rows[s].add(o["id"])
-            print(o["id"], s, r) if len(sys.argv) > 2 else None
-    for s in sorted(c):
+    train = pd.read_csv((ROOT + "/data/train.csv"), dtype=str, keep_default_na=False).set_index("id")
+    flagged = collections.Counter()
+    total = collections.Counter()
+    flagged_rows = collections.defaultdict(set)
+    all_rows = collections.defaultdict(set)
+    for line in open(sys.argv[1]):
+        record = json.loads(line)
+        row_skill = record["skill"]
+        target_text = record["messages"][-1]["content"]
+        total[row_skill] += 1
+        all_rows[row_skill].add(record["id"])
+        reason = (
+            bad_reason(row_skill, train.loc[record["id"]].statement, target_text)
+            if record["method"] == "cot"
+            else None
+        )
+        if reason:
+            flagged[row_skill] += 1
+            flagged_rows[row_skill].add(record["id"])
+            print(record["id"], row_skill, reason) if len(sys.argv) > 2 else None
+    for row_skill in sorted(flagged):
         print(
-            f"{s}: flagged {c[s]}/{tot[s]} examples; rows with all examples flagged: {len([i for i in rows[s]])} of {len(allrows[s])}"
+            f"{row_skill}: flagged {flagged[row_skill]}/{total[row_skill]} examples; rows with all examples flagged: {len([row_id for row_id in flagged_rows[row_skill]])} of {len(all_rows[row_skill])}"
         )

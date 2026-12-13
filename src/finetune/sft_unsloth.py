@@ -5,30 +5,32 @@ Writes OUT_DIR/adapter (LoRA) and OUT_DIR/merged (fp16 merged HF model, for GGUF
 """
 
 import json
+import sys
 import time
 import argparse
 import os
 
-ap = argparse.ArgumentParser()
-ap.add_argument("base")
-ap.add_argument("data")
-ap.add_argument("out")
-ap.add_argument("--epochs", type=float, default=2)
-ap.add_argument("--lr", type=float, default=0.0002)
-ap.add_argument("--r", type=int, default=16)
-ap.add_argument("--bs", type=int, default=4)
-ap.add_argument("--ga", type=int, default=4)
-ap.add_argument("--maxlen", type=int, default=1024)
-ap.add_argument("--seed", type=int, default=3407)
-a = ap.parse_args()
+parser = argparse.ArgumentParser()
+parser.add_argument("base")
+parser.add_argument("data")
+parser.add_argument("out")
+parser.add_argument("--epochs", type=float, default=2)
+parser.add_argument("--lr", type=float, default=2e-4)
+parser.add_argument("--r", type=int, default=16)
+parser.add_argument("--bs", type=int, default=4)
+parser.add_argument("--ga", type=int, default=4)
+parser.add_argument("--maxlen", type=int, default=1024)
+parser.add_argument("--seed", type=int, default=3407)
+args = parser.parse_args()
+import unsloth
 from unsloth import FastModel
 from unsloth.chat_templates import get_chat_template, train_on_responses_only
 import torch
 from datasets import Dataset
 from trl import SFTTrainer, SFTConfig
 
-model, tok = FastModel.from_pretrained(
-    a.base, max_seq_length=a.maxlen, load_in_4bit=False, dtype=torch.float16, full_finetuning=False
+model, tokenizer = FastModel.from_pretrained(
+    args.base, max_seq_length=args.maxlen, load_in_4bit=False, dtype=torch.float16, full_finetuning=False
 )
 model = FastModel.get_peft_model(
     model,
@@ -36,56 +38,57 @@ model = FastModel.get_peft_model(
     finetune_language_layers=True,
     finetune_attention_modules=True,
     finetune_mlp_modules=True,
-    r=a.r,
-    lora_alpha=a.r,
+    r=args.r,
+    lora_alpha=args.r,
     lora_dropout=0,
     bias="none",
-    random_state=a.seed,
+    random_state=args.seed,
 )
-tok = get_chat_template(tok, chat_template="gemma-3")
-rows = [json.loads(l) for l in open(a.data)]
-texts = [tok.apply_chat_template(r["messages"], tokenize=False).removeprefix("<bos>") for r in rows]
-ds = Dataset.from_dict({"text": texts}).shuffle(seed=a.seed)
-cfg = SFTConfig(
+tokenizer = get_chat_template(tokenizer, chat_template="gemma-3")
+rows = [json.loads(line) for line in open(args.data)]
+texts = [tokenizer.apply_chat_template(row["messages"], tokenize=False).removeprefix("<bos>") for row in rows]
+dataset = Dataset.from_dict({"text": texts}).shuffle(seed=args.seed)
+train_config = SFTConfig(
     dataset_text_field="text",
-    per_device_train_batch_size=a.bs,
-    gradient_accumulation_steps=a.ga,
+    per_device_train_batch_size=args.bs,
+    gradient_accumulation_steps=args.ga,
     warmup_ratio=0.05,
-    num_train_epochs=a.epochs,
-    learning_rate=a.lr,
+    num_train_epochs=args.epochs,
+    learning_rate=args.lr,
     logging_steps=5,
     optim="adamw_8bit",
     weight_decay=0.01,
     lr_scheduler_type="cosine",
-    seed=a.seed,
+    seed=args.seed,
     report_to="none",
-    output_dir=a.out + "/ckpt",
+    output_dir=args.out + "/ckpt",
     save_strategy="no",
     fp16=True,
     bf16=False,
-    max_length=a.maxlen,
+    max_length=args.maxlen,
     dataset_num_proc=1,
 )
-tr = SFTTrainer(model=model, tokenizer=tok, train_dataset=ds, args=cfg)
-tr = train_on_responses_only(
-    tr, instruction_part="<start_of_turn>user\n", response_part="<start_of_turn>model\n"
+trainer = SFTTrainer(model=model, tokenizer=tokenizer, train_dataset=dataset, args=train_config)
+# Compute the loss only on the model answer, not on the prompt.
+trainer = train_on_responses_only(
+    trainer, instruction_part="<start_of_turn>user\n", response_part="<start_of_turn>model\n"
 )
-t0 = time.time()
-st = tr.train()
-dt = time.time() - t0
-os.makedirs(a.out, exist_ok=True)
-model.save_pretrained(a.out + "/adapter")
-tok.save_pretrained(a.out + "/adapter")
-model.save_pretrained_merged(a.out + "/merged", tok, save_method="merged_16bit")
+start = time.time()
+train_output = trainer.train()
+train_seconds = time.time() - start
+os.makedirs(args.out, exist_ok=True)
+model.save_pretrained(args.out + "/adapter")
+tokenizer.save_pretrained(args.out + "/adapter")
+model.save_pretrained_merged(args.out + "/merged", tokenizer, save_method="merged_16bit")
 json.dump(
     {
-        "train_s": round(dt, 1),
+        "train_s": round(train_seconds, 1),
         "n_rows": len(rows),
-        "args": vars(a),
-        "metrics": st.metrics,
-        "log": tr.state.log_history,
+        "args": vars(args),
+        "metrics": train_output.metrics,
+        "log": trainer.state.log_history,
     },
-    open(a.out + "/train_log.json", "w"),
+    open(args.out + "/train_log.json", "w"),
     indent=1,
 )
-print("SFTDONE", a.out, round(dt, 1), st.metrics, flush=True)
+print("SFTDONE", args.out, round(train_seconds, 1), train_output.metrics, flush=True)

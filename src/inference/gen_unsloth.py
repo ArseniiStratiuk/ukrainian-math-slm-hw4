@@ -1,117 +1,137 @@
 """Generation with Unsloth (organisers' advice for Gemma 3 on T4: float16 with Unsloth's overflow fixes). Greedy.
 usage: python gen_unsloth.py MODEL_DIR OUT_DIR STRAT1,STRAT2,... [--bs 32] [--max_tokens 1024]
-writes OUT_DIR/<model>__<strat>.jsonl (+ .timing.json); skips files that already exist (resumable).
-"""
+writes OUT_DIR/<model>__<strat>.jsonl (+ .timing.json); skips files that already exist (resumable)."""
 
 import json
+import sys
 import time
 import os
 import argparse
 
-ap = argparse.ArgumentParser()
-ap.add_argument("model")
-ap.add_argument("outdir")
-ap.add_argument("strats")
-ap.add_argument("--bs", type=int, default=32)
-ap.add_argument("--max_tokens", type=int, default=1024)
-ap.add_argument("--split", default="val")
-ap.add_argument("--n", type=int, default=1)
-ap.add_argument("--temp", type=float, default=0.0)
-ap.add_argument("--name", default=None)
-a = ap.parse_args()
+parser = argparse.ArgumentParser()
+parser.add_argument("model")
+parser.add_argument("outdir")
+parser.add_argument("strats")
+parser.add_argument("--bs", type=int, default=32)
+parser.add_argument("--max_tokens", type=int, default=1024)
+parser.add_argument("--split", default="val")
+parser.add_argument("--n", type=int, default=1)
+parser.add_argument("--temp", type=float, default=0.0)
+parser.add_argument("--name", default=None)
+args = parser.parse_args()
 import unsloth
 from unsloth import FastModel
 import torch
 
-t0 = time.time()
+load_start = time.time()
 model, tok = FastModel.from_pretrained(
-    a.model, max_seq_length=4096, load_in_4bit=False, dtype=torch.float16, full_finetuning=False
+    args.model, max_seq_length=4096, load_in_4bit=False, dtype=torch.float16, full_finetuning=False
 )
 FastModel.for_inference(model)
-tk = getattr(tok, "tokenizer", tok)
-tk.padding_side = "left"
-load_s = time.time() - t0
-name = a.name or os.path.basename(a.model.rstrip("/"))
-for s in a.strats.split(","):
-    fn = f"{a.outdir}/{name}__{s}.jsonl" if a.split == "val" else f"{a.outdir}/{name}__{a.split}_{s}.jsonl"
-    if a.n > 1:
-        fn = fn.replace(".jsonl", f".n{a.n}t{a.temp}.jsonl")
-    if os.path.exists(fn):
+tokenizer = getattr(tok, "tokenizer", tok)
+tokenizer.padding_side = "left"
+load_s = time.time() - load_start
+name = args.name or os.path.basename(args.model.rstrip("/"))
+for strategy in args.strats.split(","):
+    out_path = (
+        f"{args.outdir}/{name}__{strategy}.jsonl"
+        if args.split == "val"
+        else f"{args.outdir}/{name}__{args.split}_{strategy}.jsonl"
+    )
+    if args.n > 1:
+        out_path = out_path.replace(".jsonl", f".n{args.n}t{args.temp}.jsonl")
+    if os.path.exists(out_path):
         continue
-    P = [json.loads(l) for l in open(f"/content/hw4/prompts/{a.split}_{s}.jsonl")]
-    texts = [tk.apply_chat_template(p["messages"], tokenize=False, add_generation_prompt=True) for p in P]
-    order = sorted(range(len(P)), key=lambda i: len(texts[i]))
-    res = [None] * len(P)
-    t1 = time.time()
-    for b in range(0, len(order), a.bs):
-        idx = order[b : b + a.bs]
-        enc = tk([texts[i] for i in idx], return_tensors="pt", padding=True, add_special_tokens=False).to(
-            "cuda"
-        )
+    prompts = [json.loads(line) for line in open(f"/content/hw4/prompts/{args.split}_{strategy}.jsonl")]
+    texts = [
+        tokenizer.apply_chat_template(prompt["messages"], tokenize=False, add_generation_prompt=True)
+        for prompt in prompts
+    ]
+    # Sort prompts by length so each batch has similar lengths (less padding, faster).
+    order = sorted(range(len(prompts)), key=lambda i: len(texts[i]))
+    results = [None] * len(prompts)
+    gen_start = time.time()
+    for batch_start in range(0, len(order), args.bs):
+        batch_rows = order[batch_start : batch_start + args.bs]
+        encoded = tokenizer(
+            [texts[i] for i in batch_rows], return_tensors="pt", padding=True, add_special_tokens=False
+        ).to("cuda")
         with torch.no_grad():
-            if a.n > 1 or a.temp > 0:
-                out = model.generate(
-                    **enc,
-                    max_new_tokens=a.max_tokens,
+            if args.n > 1 or args.temp > 0:
+                generated = model.generate(
+                    **encoded,
+                    max_new_tokens=args.max_tokens,
                     do_sample=True,
-                    temperature=a.temp,
+                    temperature=args.temp,
                     top_p=0.95,
-                    num_return_sequences=a.n,
-                    pad_token_id=tk.pad_token_id,
+                    num_return_sequences=args.n,
+                    pad_token_id=tokenizer.pad_token_id,
                 )
             else:
-                out = model.generate(
-                    **enc, max_new_tokens=a.max_tokens, do_sample=False, pad_token_id=tk.pad_token_id
+                generated = model.generate(
+                    **encoded,
+                    max_new_tokens=args.max_tokens,
+                    do_sample=False,
+                    pad_token_id=tokenizer.pad_token_id,
                 )
-        L = enc["input_ids"].shape[1]
-        for jj in range(len(idx) * a.n):
-            j = jj
-            i = idx[jj // a.n]
-            ids = out[j][L:].tolist()
-            eos = {tk.eos_token_id, tk.convert_tokens_to_ids("<end_of_turn>")}
-            n = len(ids)
-            fin = "length"
-            for k, t in enumerate(ids):
-                if t in eos:
-                    n = k
-                    fin = "stop"
+        # Generated tokens start after the (left-padded) prompt; cut at the first end-of-turn token.
+        prompt_len = encoded["input_ids"].shape[1]
+        for seq_index in range(len(batch_rows) * args.n):
+            out_index = seq_index
+            i = batch_rows[seq_index // args.n]
+            token_ids = generated[out_index][prompt_len:].tolist()
+            eos = {tokenizer.eos_token_id, tokenizer.convert_tokens_to_ids("<end_of_turn>")}
+            n_tokens = len(token_ids)
+            finish_reason = "length"
+            for pos, token in enumerate(token_ids):
+                if token in eos:
+                    n_tokens = pos
+                    finish_reason = "stop"
                     break
-            ids = [t for t in ids[:n] if t != tk.pad_token_id]
+            token_ids = [token for token in token_ids[:n_tokens] if token != tokenizer.pad_token_id]
             rec = {
-                "id": P[i]["id"],
-                "text": tk.decode(ids, skip_special_tokens=True),
-                "finish_reason": fin,
-                "n_out_tokens": len(ids),
-                "n_prompt_tokens": int(enc["attention_mask"][jj // a.n].sum()),
+                "id": prompts[i]["id"],
+                "text": tokenizer.decode(token_ids, skip_special_tokens=True),
+                "finish_reason": finish_reason,
+                "n_out_tokens": len(token_ids),
+                "n_prompt_tokens": int(encoded["attention_mask"][seq_index // args.n].sum()),
             }
-            if a.n == 1:
-                res[i] = rec
+            if args.n == 1:
+                results[i] = rec
             else:
-                rec["sample"] = jj % a.n
-                res[i] = (res[i] or []) + [rec]
-        print(s, b + len(idx), "/", len(P), round(time.time() - t1), "s", flush=True)
-    gen_s = time.time() - t1
-    with open(fn + ".tmp", "w") as f:
-        for r in res:
-            for x in r if isinstance(r, list) else [r]:
-                f.write(json.dumps(x, ensure_ascii=False) + "\n")
-    os.rename(fn + ".tmp", fn)
+                rec["sample"] = seq_index % args.n
+                results[i] = (results[i] or []) + [rec]
+        print(
+            strategy,
+            batch_start + len(batch_rows),
+            "/",
+            len(prompts),
+            round(time.time() - gen_start),
+            "s",
+            flush=True,
+        )
+    gen_s = time.time() - gen_start
+    with open(out_path + ".tmp", "w") as out_file:
+        for row_result in results:
+            for sample_record in (row_result if isinstance(row_result, list) else [row_result]):
+                out_file.write(json.dumps(sample_record, ensure_ascii=False) + "\n")
+    os.rename(out_path + ".tmp", out_path)
     json.dump(
         {
             "load_s": round(load_s, 1),
             "gen_s": round(gen_s, 1),
-            "n": len(P),
+            "n": len(prompts),
             "dtype": "float16 (unsloth)",
-            "batch_size": a.bs,
-            "max_tokens": a.max_tokens,
-            "temperature": a.temp,
-            "n_samples": a.n,
+            "batch_size": args.bs,
+            "max_tokens": args.max_tokens,
+            "temperature": args.temp,
+            "n_samples": args.n,
             "unsloth": unsloth.__version__,
             "torch": torch.__version__,
             "gpu": torch.cuda.get_device_name(0),
             "platform": "colab",
         },
-        open(fn + ".timing.json", "w"),
+        open(out_path + ".timing.json", "w"),
     )
-    print("RUNDONE", name, s, round(gen_s, 1), flush=True)
+    print("RUNDONE", name, strategy, round(gen_s, 1), flush=True)
 print("ALLDONE", name)

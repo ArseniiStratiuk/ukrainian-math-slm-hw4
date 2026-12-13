@@ -1,15 +1,15 @@
 """Write runs/RUN/errors_categorised.csv from a manual {number: (category, note)} mapping over errors_sample.md.
 Categories: format | arithmetic (error inside one calculation, incl. broken column / place-value procedure) |
 misreading Ukrainian (answers a different quantity than the question asks) | multi-step logic (wrong method or rule:
-GCD/LCM, rounding, divisibility, unit factor) | truncation (hit max_new_tokens).
-"""
+GCD/LCM, rounding, divisibility, unit factor) | truncation (hit max_new_tokens)."""
 
 import os
 import sys
 
 _here = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [_here, os.path.dirname(_here)]
-from config import ROOT  # noqa: E402  (config also puts every src/ subfolder on sys.path)
+import config  # noqa: E402,F401  (puts every src/ subfolder on sys.path)
+from config import ROOT  # noqa: E402
 
 import re
 import csv
@@ -19,7 +19,7 @@ import collections
 def write(run, groups):
     t = open(f"{ROOT}/runs/{run}/errors_sample.md").read()
     rows = [
-        re.match("(\\d+)\\. (\\S+) (\\S+) gold=(\\S*) pred=(.*?) finish", b.split("\n")[0]).groups()
+        re.match(r"(\d+)\. (\S+) (\S+) gold=(\S*) pred=(.*?) finish", b.split("\n")[0]).groups()
         for b in t.split("\n## ")[1:]
     ]
     C = {}
@@ -34,7 +34,7 @@ def write(run, groups):
         for r in rows:
             n = int(r[0])
             w.writerow([n, r[1], r[2], r[3], r[4], *C[n]])
-    print(run, collections.Counter((v[0] for v in C.values())))
+    print(run, collections.Counter(v[0] for v in C.values()))
 
 
 R = range

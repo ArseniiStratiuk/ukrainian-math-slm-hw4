@@ -1,13 +1,13 @@
 """Freeze the validation split once. Recipe: sklearn train_test_split(test_size=0.30,
-stratify=skill, random_state=20260607, shuffle=True) on train.csv rows read as strings.
-"""
+stratify=skill, random_state=20260607, shuffle=True) on train.csv rows read as strings."""
 
 import os
 import sys
 
 _here = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [_here, os.path.dirname(_here)]
-from config import ROOT  # noqa: E402  (config also puts every src/ subfolder on sys.path)
+import config  # noqa: E402,F401  (puts every src/ subfolder on sys.path)
+from config import ROOT  # noqa: E402
 
 import pandas as pd
 import sklearn
@@ -17,7 +17,7 @@ from sklearn.model_selection import train_test_split
 
 D = ROOT + "/data/"
 tr = pd.read_csv(D + "train.csv", dtype=str, keep_default_na=False)
-trn, val = train_test_split(tr, test_size=0.3, stratify=tr.skill, random_state=20260607, shuffle=True)
+trn, val = train_test_split(tr, test_size=0.30, stratify=tr.skill, random_state=20260607, shuffle=True)
 val[["id", "skill"]].sort_values("id").to_csv(D + "val_ids.csv", index=False)
 trn[["id", "skill"]].sort_values("id").to_csv(D + "trainpart_ids.csv", index=False)
 h = lambda f: hashlib.sha256(open(f, "rb").read()).hexdigest()

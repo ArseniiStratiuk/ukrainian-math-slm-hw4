@@ -2,6 +2,8 @@
 with the v5 all-train adapter.
 """
 
+# Kaggle 2xT4 driver (hw4-sc-v5wide-test): self-consistency samples (n4, T0.7, max 512, same as v5) for the 2747 test rows that
+# v5 did NOT vote on, with the v5 ALL-TRAIN adapter (kernel_sources hw4-sft-v5). 'Vote on all skills' passed on val (450/458).
 import os
 import subprocess
 import base64

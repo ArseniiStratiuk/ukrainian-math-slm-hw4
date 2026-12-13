@@ -4,15 +4,15 @@ usage: build_sft.py MODE PROMPTS.jsonl OUT_SFT.jsonl GEN1.jsonl [GEN2.jsonl ...]
 MODE=cot : target = model text with everything after the last 'Відповідь:' replaced by the gold answer string.
 MODE=pot : GEN files must be pot_exec outputs; target = the model text up to the end of its code block (no answer line;
            the answer comes from executing the code). Rows already in OUT are not duplicated; one target per row
-           (shortest correct sample). Prints coverage.
-"""
+           (shortest correct sample). Prints coverage."""
 
 import os
 import sys
 
 _here = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [_here, os.path.dirname(_here)]
-from config import ROOT  # noqa: E402  (config also puts every src/ subfolder on sys.path)
+import config  # noqa: E402,F401  (puts every src/ subfolder on sys.path)
+from config import ROOT  # noqa: E402
 
 import json
 import sys
@@ -21,50 +21,51 @@ import collections
 from score import extract, canon
 import pandas as pd
 
-mode, pf, outf, *gens = sys.argv[1:]
-tr = pd.read_csv(ROOT + "/data/train.csv", dtype=str, keep_default_na=False).set_index("id")
-val = set(pd.read_csv(ROOT + "/data/val_ids.csv", dtype=str).id)
-P = {json.loads(l)["id"]: json.loads(l) for l in open(pf)}
+mode, prompts_file, out_path, *gen_files = sys.argv[1:]
+train = pd.read_csv((ROOT + "/data/train.csv"), dtype=str, keep_default_na=False).set_index("id")
+val_ids = set(pd.read_csv((ROOT + "/data/val_ids.csv"), dtype=str).id)
+prompts = {json.loads(line)["id"]: json.loads(line) for line in open(prompts_file)}
 best = {}
-for g in gens:
-    for l in open(g):
-        o = json.loads(l)
-        i = o["id"]
-        assert i not in val, "val row in SFT source!"
-        if o.get("finish_reason") != "stop":
+for gen_file in gen_files:
+    for line in open(gen_file):
+        record = json.loads(line)
+        row_id = record["id"]
+        assert row_id not in val_ids, "val row in SFT source!"
+        if record.get("finish_reason") != "stop":
             continue
-        gold = tr.loc[i].answer
-        t = o["text"]
+        gold = train.loc[row_id].answer
+        text = record["text"]
         if mode == "cot":
-            p = extract(t)
-            if p is None or canon(p) != gold:
+            pred = extract(text)
+            if pred is None or canon(pred) != gold:
                 continue
-            m = list(re.finditer("відповідь\\s*:", t, flags=re.I))[-1]
-            tgt = t[: m.start()] + "Відповідь: " + gold
+            last_match = list(re.finditer(r"відповідь\s*:", text, flags=re.I))[-1]
+            target = text[: last_match.start()] + "Відповідь: " + gold
         else:
-            a = o.get("pot", {}).get("ans")
-            if a is None or canon(a) != gold:
+            answer = record.get("pot", {}).get("ans")
+            if answer is None or canon(answer) != gold:
                 continue
-            e = t.rfind("```")
-            tgt = t[: e + 3].strip()
-        if i not in best or len(tgt) < len(best[i]):
-            best[i] = tgt
-with open(outf, "w") as f:
-    for i, tgt in best.items():
-        f.write(
+            code_end = text.rfind("```")
+            target = text[: code_end + 3].strip()
+        # Keep one target per problem: the shortest correct solution.
+        if row_id not in best or len(target) < len(best[row_id]):
+            best[row_id] = target
+with open(out_path, "w") as out_file:
+    for row_id, target in best.items():
+        out_file.write(
             json.dumps(
                 {
-                    "id": i,
-                    "skill": tr.loc[i].skill,
-                    "messages": P[i]["messages"] + [{"role": "assistant", "content": tgt}],
+                    "id": row_id,
+                    "skill": train.loc[row_id].skill,
+                    "messages": prompts[row_id]["messages"] + [{"role": "assistant", "content": target}],
                 },
                 ensure_ascii=False,
             )
             + "\n"
         )
-miss = [i for i in P if i not in best]
+missing = [row_id for row_id in prompts if row_id not in best]
 print(
-    f"{mode}: {len(best)}/{len(P)} rows have a correct sample; missing by skill:",
-    dict(collections.Counter((tr.loc[i].skill for i in miss))),
+    f"{mode}: {len(best)}/{len(prompts)} rows have a correct sample; missing by skill:",
+    dict(collections.Counter(train.loc[row_id].skill for row_id in missing)),
 )
-json.dump(miss, open(outf + ".missing.json", "w"))
+json.dump(missing, open(out_path + ".missing.json", "w"))

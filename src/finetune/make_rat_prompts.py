@@ -2,15 +2,15 @@
 and hint-guided generation (the 'missing' list of the v3 mixes), give the model the hints AND the gold answer from train.csv
 (competition training labels) and ask it to write a solution that derives that answer from the data. Never used at inference.
 tprat_* = missing train-part rows (for the train-part twin); vrat_* = missing val rows (ONLY for the all-train model).
-usage: make_rat_prompts.py
-"""
+usage: make_rat_prompts.py"""
 
 import os
 import sys
 
 _here = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [_here, os.path.dirname(_here)]
-from config import ROOT  # noqa: E402  (config also puts every src/ subfolder on sys.path)
+import config  # noqa: E402,F401  (puts every src/ subfolder on sys.path)
+from config import ROOT  # noqa: E402
 
 import json
 import pandas as pd
@@ -40,7 +40,7 @@ for split, ids in (("tprat", [i for i in miss if i not in val]), ("vrat", [i for
                     + "Задача: "
                     + r.statement
                     + "\n\nПідказки:\n"
-                    + "\n".join((f"{k + 1}. {h}" for k, h in enumerate(hints)))
+                    + "\n".join(f"{k+1}. {h}" for k, h in enumerate(hints))
                     + TAIL[m].format(g=r.answer)
                 )
                 f.write(
