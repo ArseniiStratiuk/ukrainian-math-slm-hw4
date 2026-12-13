@@ -1,0 +1,11 @@
+torch==2.11.0
+transformers==5.18.0
+unsloth==2026.12.6
+trl
+peft
+datasets
+pandas==3.1.2
+numpy==2.5.5
+scikit-learn==1.10.0
+huggingface_hub
+kaggle
