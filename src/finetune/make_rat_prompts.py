@@ -12,7 +12,8 @@ _here = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [_here, os.path.dirname(_here)]
 from config import ROOT  # noqa: E402  (config also puts every src/ subfolder on sys.path)
 
-import json, pandas as pd
+import json
+import pandas as pd
 
 H = ROOT
 tr = pd.read_csv(f"{H}/data/train.csv", dtype=str, keep_default_na=False).set_index("id")

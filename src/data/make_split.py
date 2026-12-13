@@ -9,7 +9,10 @@ _here = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [_here, os.path.dirname(_here)]
 from config import ROOT  # noqa: E402  (config also puts every src/ subfolder on sys.path)
 
-import pandas as pd, sklearn, hashlib, json
+import pandas as pd
+import sklearn
+import hashlib
+import json
 from sklearn.model_selection import train_test_split
 
 D = ROOT + "/data/"

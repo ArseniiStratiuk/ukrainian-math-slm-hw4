@@ -15,7 +15,11 @@ _here = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [_here, os.path.dirname(_here)]
 from config import ROOT  # noqa: E402  (config also puts every src/ subfolder on sys.path)
 
-import json, sys, re, argparse, collections
+import json
+import sys
+import re
+import argparse
+import collections
 from round_general import is_general
 import pandas as pd
 

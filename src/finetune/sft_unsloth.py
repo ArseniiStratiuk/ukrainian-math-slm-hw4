@@ -4,7 +4,10 @@ DATA.jsonl: {'messages':[{'role':'user',...},{'role':'assistant',...}]} per line
 Writes OUT_DIR/adapter (LoRA) and OUT_DIR/merged (fp16 merged HF model, for GGUF conversion) + train_log.json.
 """
 
-import json, sys, time, argparse, os
+import json
+import time
+import argparse
+import os
 
 ap = argparse.ArgumentParser()
 ap.add_argument("base")
@@ -18,7 +21,6 @@ ap.add_argument("--ga", type=int, default=4)
 ap.add_argument("--maxlen", type=int, default=1024)
 ap.add_argument("--seed", type=int, default=3407)
 a = ap.parse_args()
-import unsloth
 from unsloth import FastModel
 from unsloth.chat_templates import get_chat_template, train_on_responses_only
 import torch

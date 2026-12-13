@@ -6,7 +6,12 @@ If there is no code / it fails / no `answer`, fall back to the model's own 'Ві
 usage: pot_exec.py IN.jsonl OUT.jsonl
 """
 
-import json, sys, re, subprocess, os, tempfile
+import json
+import sys
+import re
+import subprocess
+import os
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 RUNNER = "\nimport sys, json, math, fractions, decimal\nfrom fractions import Fraction\nfrom decimal import Decimal\n# Lenient tool environment: Decimal accepts Fraction/float and mixes with float/Fraction in arithmetic\n# (the model often writes Decimal(Fraction) or Decimal*float, which plain Python rejects). No answer logic here.\n_D=decimal.Decimal\ndef _co(o):\n    if isinstance(o,Fraction): return _D(o.numerator)/_D(o.denominator)\n    if isinstance(o,float): return _D(repr(o))\n    return o\nclass D(_D):\n    def __new__(cls,v=\"0\",context=None): return _D.__new__(cls,_co(v) if isinstance(v,(Fraction,float)) else v,context)\nfor _op in ['add','sub','mul','truediv','floordiv','mod','pow']:\n    for _n in (f'__{_op}__',f'__r{_op}__'):\n        if hasattr(_D,_n):\n            setattr(D,_n,(lambda n: lambda s,o: (lambda r: D(r) if isinstance(r,_D) else r)(getattr(_D,n)(s,_co(o))))(_n))\ndecimal.Decimal=D; Decimal=D\ng={}\ntry:\n    exec(open(sys.argv[1]).read(), g)\nexcept Exception as e:\n    print(json.dumps({\"err\":type(e).__name__})); sys.exit()\nif \"answer\" not in g: print(json.dumps({\"err\":\"no_answer_var\"})); sys.exit()\na=g[\"answer\"]\ndef fmt(a):\n    if isinstance(a,bool): return None\n    if isinstance(a,int): return str(a)\n    if isinstance(a,Fraction): return str(a.numerator) if a.denominator==1 else f\"{a.numerator}/{a.denominator}\"\n    if isinstance(a,_D):\n        s=format(a,'f')\n        if '.' in s: s=s.rstrip('0').rstrip('.')\n        return s if s not in ('-0','') else '0'\n    if isinstance(a,float):\n        if a!=a or a in (float('inf'),float('-inf')): return None\n        s=f\"{round(a,10):.10f}\".rstrip('0').rstrip('.')\n        return s if s!='-0' else '0'\n    if isinstance(a,str): return a.strip()\n    try:\n        import numpy as np\n        if isinstance(a,np.integer): return str(int(a))\n        if isinstance(a,np.floating): return fmt(float(a))\n    except Exception: pass\n    return str(a)\nprint(json.dumps({\"ans\":fmt(a)}))\n"

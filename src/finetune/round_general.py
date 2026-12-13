@@ -9,9 +9,11 @@ import sys
 
 _here = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [_here, os.path.dirname(_here)]
-from config import ROOT  # noqa: E402  (config also puts every src/ subfolder on sys.path)
+import config  # noqa: E402,F401  (puts every src/ subfolder on sys.path)
 
-import re, sys, random
+import re
+import sys
+import random
 from pot_exec import code_of, run
 
 PLACE = {"десятків": 10, "сотень": 100, "тисяч": 1000}

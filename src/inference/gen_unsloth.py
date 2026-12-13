@@ -3,7 +3,10 @@ usage: python gen_unsloth.py MODEL_DIR OUT_DIR STRAT1,STRAT2,... [--bs 32] [--ma
 writes OUT_DIR/<model>__<strat>.jsonl (+ .timing.json); skips files that already exist (resumable).
 """
 
-import json, sys, time, os, argparse
+import json
+import time
+import os
+import argparse
 
 ap = argparse.ArgumentParser()
 ap.add_argument("model")

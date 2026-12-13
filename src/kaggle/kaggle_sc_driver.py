@@ -1,4 +1,15 @@
-import os, subprocess, base64, io, tarfile, glob, time, shutil
+"""Kaggle 2xT4 driver (v4sc): self-consistency samples (4 per problem, T=0.7) on the 6 weak skills,
+using the v3 adapters from kernel hw4-sft-v3.
+"""
+
+import os
+import subprocess
+import base64
+import io
+import tarfile
+import glob
+import time
+import shutil
 
 W = "/kaggle/working/hw4"
 os.makedirs(W, exist_ok=True)

@@ -1,4 +1,15 @@
-import os, subprocess, base64, io, tarfile, glob, time, json, shutil
+"""Kaggle 2xT4 driver for SFT v3 (bundled by src/kaggle/make_sft_kernel.py): hint-guided generation,
+builds the v3 training data, trains the train-part twin and the all-train model, predicts val and test.
+"""
+
+import os
+import subprocess
+import base64
+import io
+import tarfile
+import glob
+import time
+import shutil
 
 W = "/kaggle/working/hw4"
 os.makedirs(W, exist_ok=True)

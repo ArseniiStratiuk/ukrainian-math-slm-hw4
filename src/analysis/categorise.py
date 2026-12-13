@@ -11,7 +11,9 @@ _here = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [_here, os.path.dirname(_here)]
 from config import ROOT  # noqa: E402  (config also puts every src/ subfolder on sys.path)
 
-import re, csv, collections
+import re
+import csv
+import collections
 
 
 def write(run, groups):

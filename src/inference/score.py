@@ -12,7 +12,13 @@ _here = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [_here, os.path.dirname(_here)]
 from config import ROOT  # noqa: E402  (config also puts every src/ subfolder on sys.path)
 
-import pandas as pd, json, sys, re, os, csv, datetime
+import pandas as pd
+import json
+import sys
+import re
+import os
+import csv
+import datetime
 from fractions import Fraction
 
 D = ROOT + "/data/"

@@ -1,4 +1,15 @@
-import os, subprocess, base64, io, tarfile, glob, time, shutil
+"""Kaggle 2xT4 driver (hw4-sc-v5wide): samples (4 per problem, T=0.7, max 512 tokens) for the 353 val rows
+that v5 did not vote on, with the v5 train-part adapter. Measures voting on all skills.
+"""
+
+import os
+import subprocess
+import base64
+import io
+import tarfile
+import glob
+import time
+import shutil
 
 W = "/kaggle/working/hw4"
 os.makedirs(W, exist_ok=True)

@@ -1,4 +1,15 @@
-import os, subprocess, base64, io, tarfile, glob, time, json, shutil
+"""Kaggle 2xT4 driver for SFT v6 (bundled by make_sft_v6_kernel.py): v5 data with all rounding targets replaced by
+verified Python programs (make_mix_v6.py + round_general.py). Everything else as v5.
+"""
+
+import os
+import subprocess
+import base64
+import io
+import tarfile
+import glob
+import time
+import shutil
 
 T0 = time.time()
 W = "/kaggle/working/hw4"

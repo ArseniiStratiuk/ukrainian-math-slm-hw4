@@ -1,4 +1,15 @@
-import os, subprocess, base64, io, tarfile, glob, time, json, shutil
+"""Kaggle 2xT4 driver for SFT v5 (bundled by make_sft_v5_kernel.py): v3 data + gold-guided (STaR) solutions for rows
+with no correct solution, then training, greedy prediction and voting samples. Same settings as v3.
+"""
+
+import os
+import subprocess
+import base64
+import io
+import tarfile
+import glob
+import time
+import shutil
 
 T0 = time.time()
 W = "/kaggle/working/hw4"

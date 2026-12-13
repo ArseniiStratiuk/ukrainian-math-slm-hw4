@@ -9,7 +9,11 @@ _here = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [_here, os.path.dirname(_here)]
 from config import ROOT, src_file  # noqa: E402  (config also puts every src/ subfolder on sys.path)
 
-import tarfile, io, base64, json, os
+import tarfile
+import io
+import base64
+import json
+import os
 
 H = ROOT
 files = [

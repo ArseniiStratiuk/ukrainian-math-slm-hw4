@@ -8,9 +8,11 @@ import sys
 
 _here = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [_here, os.path.dirname(_here)]
-from config import ROOT  # noqa: E402  (config also puts every src/ subfolder on sys.path)
+import config  # noqa: E402,F401  (puts every src/ subfolder on sys.path)
 
-import json, sys, collections
+import json
+import sys
+import collections
 from score import extract, canon
 
 g, s, o = sys.argv[1:4]

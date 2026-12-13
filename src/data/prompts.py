@@ -15,7 +15,11 @@ _here = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [_here, os.path.dirname(_here)]
 from config import ROOT  # noqa: E402  (config also puts every src/ subfolder on sys.path)
 
-import pandas as pd, json, sys, random, hashlib
+import pandas as pd
+import json
+import sys
+import random
+import hashlib
 
 D = ROOT + "/data/"
 FMT = "Формат відповіді: ціле число без пробілів (1220); десятковий дріб з крапкою і без нулів у кінці (17.7, 3.5); звичайний дріб у вигляді a/b, нескоротний (9/10). Без одиниць вимірювання і без слів."
